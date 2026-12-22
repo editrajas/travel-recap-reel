@@ -1,0 +1,7 @@
+# personal files never go online
+/1 - Photos aur Videos/*
+/2 - Gaana/*
+/3 - Reel/*
+!.gitkeep
+__pycache__/
+.claude/settings.local.json

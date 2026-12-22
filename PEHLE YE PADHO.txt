@@ -1,0 +1,25 @@
+TRAVEL RECAP REEL
+=================
+
+1. "1 - Photos aur Videos" folder mein apni photos aur videos daalo (40 se 60 achhi rehti hain).
+2. "2 - Gaana" folder mein gaane ki file daalo (MP3, M4A ya WAV).
+3. Claude app ke Code tab mein ye poora "Travel Recap Reel" folder kholo.
+4. Likho:  meri photos se reel bana do
+
+Claude poochega:
+- Gaane ki famous line kis second par aati hai (Claude gaana sun nahi sakta)
+- Shuru mein kya likhna hai, aur end mein kya likhna hai
+
+Phir Claude pehle frames dikhayega. Aap OK bologe, tab poori reel banegi.
+Reel "3 - Reel" folder mein milegi.
+
+ZAROORI CHEEZEIN
+Computer par Python, ffmpeg aur Chrome chahiye. Kuch kam hua to Claude bata dega
+aur install karne se pehle poochega.
+
+DHYAN RAKHNA
+- Aapki original photos kabhi badli nahi jaati.
+- Kisi ko ye folder bhejne se pehle apni photos, gaana aur reel nikaal lena.
+- ".claude" folder mat hatana, skill usi ke andar hai.
+- "travel-recap-reel.skill" file tabhi chahiye jab skill ko Claude ki Skills settings
+  mein lagana ho. Is folder se kaam karne ke liye uski zaroorat nahi.
