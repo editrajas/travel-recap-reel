@@ -1,0 +1,90 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:G;src:url(League.ttf);font-stretch:75% 100%}html{font-stretch:75%}*{margin:0;box-sizing:border-box}html,body{width:1080px;height:1920px;overflow:hidden;background:#fff}
+#root{position:absolute;inset:0;overflow:hidden}.x{position:absolute}.c{position:absolute;overflow:hidden}.c img{display:block;width:100%;height:100%;object-fit:cover}
+</style></head><body><svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg><div id="root"></div><span id="m" style="position:absolute;visibility:hidden;white-space:nowrap"></span><script src="data.js"></script><script>
+/* Every frame is a pure function of its number: frameHTML(f). Times are in beats; g(k) turns beat k into a frame. */
+const X=window.DATA,B=X.beats,FONT="G,'Nirmala UI','Kohinoor Devanagari','Noto Sans Devanagari','Noto Sans',sans-serif";
+const g=k=>{const i=Math.max(0,Math.min(B.length-2,Math.floor(k)));return B[i]+(B[i+1]-B[i])*(k-i)};
+const beatAt=f=>{let i=0;while(i<B.length-2&&B[i+1]<=f)i++;return i+(f-B[i])/(B[i+1]-B[i])};
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),P=(f,a,b)=>cl((f-a)/(b-a)),L=(a,b,t)=>a+(b-a)*t,eo=t=>1-Math.pow(1-t,4),ei=t=>t*t*t,io=t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2,back=t=>1+2*Math.pow(t-1,3)+Math.pow(t-1,2),R=Math.PI/180;
+const rnd=i=>{const s=Math.sin(i*127.1+3.7)*43758.5;return s-Math.floor(s)};
+const RED=X.accent,PAPER='#f6f6f4',CX=540,CY=1050,PS=1700;let D='',nb=0,draw=[];
+const blur=(x,y)=>{if(x<.8&&y<.8)return'';const i='b'+nb++;D+=`<filter id="${i}" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="${Math.min(45,x).toFixed(1)} ${Math.min(45,y).toFixed(1)}"/></filter>`;return`filter:url(#${i});`};
+const M=u=>X.media[u.split('@')[0]]||X.media[u],V=u=>X.clips[u];
+const size=u=>{const a=V(u)?V(u).ar:cl(M(u).ar,.5,1.9);let w=880,h=w/a;if(h>1100){h=1100;w=h*a}return[w,h]};
+const src=(u,lf,big,still)=>V(u)&&!still?`${V(u).dir}/${String(cl(Math.round(lf)+1,1,V(u).n)).padStart(4,'0')}.jpg`:(big?M(u).img:M(u).thumb);
+/* one photo in 3D space. pos(f) gives {x,y,z,rx,ry,rz,s,o}; motion blur comes from its real on-screen speed */
+function card(u,w,h,pos,f,lf,o={}){const p=pos(f),q=pos(f-1),pr=a=>{const k=PS/(PS-Math.min(a.z,1300));return[a.x*k,a.y*k,k*(a.s??1)]};const op=(p.o??1)*(1-P(p.z,500,1050));if(op<.01||(p.s??1)<.01)return;
+ const A=pr(p),C=pr(q),m=A[2];if(Math.abs(A[0])-w*m*.75>560||A[1]-h*m*.75>930||A[1]+h*m*.75<-1030)return;
+ const zo=Math.abs(A[2]-C[2])*w*.10,dof=Math.max(0,(-p.z-1100)/420),bx=Math.abs(A[0]-C[0])*.2+zo+dof,by=Math.abs(A[1]-C[1])*.2+zo+dof,r=(o.r??38);
+ draw.push([p.z+(o.lift||0),`<div class="c" style="left:${CX-w/2}px;top:${CY-h/2}px;width:${w}px;height:${h}px;border-radius:${r}px;opacity:${op.toFixed(3)};box-shadow:0 ${w*.035}px ${w*.09}px rgba(10,15,25,.30);${blur(bx/m,by/m)}transform:perspective(${PS}px) translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,${Math.min(p.z,1300).toFixed(2)}px) rotateX(${(p.rx||0).toFixed(3)}deg) rotateY(${(p.ry||0).toFixed(3)}deg) rotateZ(${(p.rz||0).toFixed(3)}deg) scale(${(p.s??1).toFixed(4)})"><img src="${src(u,lf,w*m*(p.s??1)>430,o.still)}" style="object-position:${M(u).pos||'50% 50%'}"></div>`])}
+const ALL=X.ring,pick=(a,b)=>Array.from({length:b-a},(_,i)=>ALL[(a+i)%ALL.length]);
+/* looks: where a photo sits when it is d steps away from the front one */
+const FM={
+ carousel:d=>{const a=cl(d*40,-175,175),W=1010;return{x:W*Math.sin(a*R),y:0,z:W*(Math.cos(a*R)-1)*1.15,ry:a*.8,s:.86,o:1-P(Math.abs(a),120,170)}},
+ helix:d=>{const a=d*62;return{x:760*Math.sin(a*R),y:d*430,z:900*(Math.cos(a*R)-1)-Math.min(Math.abs(d),4)*60,ry:Math.sin(a*R)*48,rz:Math.sin(a*R)*-5,o:1-P(Math.abs(d),4,5)}},
+ tunnel:(d,i)=>{const a=(i*137)*R,k=eo(cl(Math.abs(d)));if(d<0)return{x:Math.cos(a)*900*-d,y:Math.sin(a)*700*-d,z:1150*-d,rz:Math.cos(a)*14*-d,ry:Math.cos(a)*-20*-d};return{x:Math.cos(a)*560*k*(1+d*.22),y:Math.sin(a)*700*k*(1+d*.22),z:-820*d,rz:Math.cos(a)*7*k,ry:Math.cos(a)*24*k,o:1-P(d,5,6.5)}},
+ deck:(d,i)=>{if(d<0){const t=-d,s=i%2?1:-1;return{x:s*1350*t,y:-160*Math.sin(cl(t)*90*R)+260*t*t,z:240*Math.sin(cl(t)*180*R),rz:s*24*t,ry:s*-30*t,o:1-P(t,1.3,1.8)}}const k=cl(d);return{x:(rnd(i)-.5)*70*k,y:-d*78,z:-d*210,rz:(rnd(i+9)-.5)*13*k,o:1-P(d,4,5)}},
+};
+const step=(s,f)=>{let c=0;s.at.forEach((b,i)=>{if(i)c+=io(P(f,g(b)-5,g(b)+7))});return c};
+/* photo wall path: an outward spiral, so any number of photos works */
+const SP=(()=>{const o=[[0,0]];let x=0,y=0,n=1;const d=[[1,0],[0,1],[-1,0],[0,-1]];let k=0;while(o.length<120){for(let r=0;r<2;r++){for(let i=0;i<n;i++){x+=d[k%4][0];y+=d[k%4][1];o.push([x,y])}k++}n++}return o})();
+function group(sec,f){const n=sec.it.length;
+ const wrap=(pp,ff)=>{const i=eo(P(ff,g(sec.a)-4,g(sec.a)+12)),o=ei(P(ff,g(sec.b)-6,g(sec.b)+4)),q={...pp};q.s=q.s??1;q.o=q.o??1;
+  if(sec.in==='up')q.y+=1700*(1-i);if(sec.in==='zoom'){q.z-=2600*(1-i);q.o*=P(i,0,.3)}if(sec.in==='spin'){const a=(1-i)*110*R,x=q.x,z=q.z+500;q.x=x*Math.cos(a)+z*Math.sin(a)*1.6;q.z=z*Math.cos(a)-x*Math.sin(a)-500-900*(1-i);q.ry=(q.ry||0)+(1-i)*70;q.o*=P(i,0,.25)}if(sec.in==='gather'){q.x*=1+2.2*(1-i);q.y=q.y*(1+2.2*(1-i));q.s*=L(.4,1,i);q.o*=P(i,0,.3)}
+  if(sec.out==='up')q.y-=1900*o;if(sec.out==='zoom'){q.z+=1500*o}if(sec.out==='shrink'){q.x*=1-o;q.y*=1-o;q.z*=1-o;q.s*=1-o}if(sec.out==='left')q.x-=1700*o;return q};
+ const float=(ff,d)=>{const t=ff/30,k=1-cl(Math.abs(d));return{ry:Math.sin(t*1.7)*4.5*k,rx:Math.cos(t*1.3)*2.2*k,s:1+.035*k*P(ff,g(sec.a),g(sec.b))}};
+ if(sec.fm==='wall'){const SX=960,SY=1240;
+  const cam=ff=>{let x=0,y=0,m=0;sec.at.forEach((b,i)=>{if(i){const t=P(ff,g(b)-5,g(b)+7),e=io(t),A=SP[i-1],C=SP[i];x+=(C[0]-A[0])*e;y+=(C[1]-A[1])*e;m+=Math.sin(Math.PI*t)}});return{x,y,z:-420*m-60}};
+  const now=cam(f),x0=Math.round(now.x),y0=Math.round(now.y);
+  for(let r=y0-2;r<=y0+2;r++)for(let c=x0-2;c<=x0+2;c++){const i=SP.findIndex((p,k)=>k<n&&p[0]===c&&p[1]===r),u=i<0?ALL[(((r+30)*8+c+30)*7)%ALL.length]:sec.it[i],[w,h]=size(u),lf=i<0?0:f-g(sec.at[i])+5;
+   card(u,w,h,ff=>{const k=cam(ff),x=(c-k.x)*SX,y=(r-k.y)*SY,t=ff/30,rz=-2.5+Math.sin(t*.9)*1.5,cs=Math.cos(rz*R),sn=Math.sin(rz*R),ry=Math.sin(t*1.1)*6;return wrap({x:x*cs-y*sn,y:x*sn+y*cs,z:k.z-x*Math.sin(ry*R),ry,rz},ff)},f,lf,{lift:i>=0?1:0,still:i<0})}return}
+ for(let j=-4;j<n+6;j++){const k=((j%n)+n)%n,u=sec.it[k],[w,h]=size(u),st=j>=0&&j<n?g(sec.at[j])-5:-1,lf=st<0?0:f-st;card(u,w,h,ff=>{const d=j-step(sec,ff),p=FM[sec.fm](d,k),q=float(ff,d);return wrap({...p,ry:(p.ry||0)+q.ry,rx:(p.rx||0)+q.rx,s:(p.s??1)*q.s},ff)},f,lf)}}
+/* rings of photos */
+function ring(f,o){const{list,rad,w,h,dir=1,born,close,open,tilt=()=>0,spin,sq=1}=o,n=list.length;list.forEach((u,i)=>{card(u,w,h,ff=>{const p=back(P(ff,born(i),born(i)+13)),c=close?close(ff):0,q=open?open(ff):1,a=(i*360/n+dir*spin(ff))*R,rr=rad*(1-c)*q*L(.35,1,cl(p)),tl=tilt(ff)*R,y0=-rr*Math.cos(a)*sq;return{x:rr*Math.sin(a),y:y0*Math.cos(tl),z:y0*Math.sin(tl),rz:(1-Math.min(1,tilt(ff)/50))*Math.sin(a)*9,s:p*(1-c*.75),o:cl(p*3)*(1-P(c,.75,1))}},f,0,{r:w*.13,still:1})})}
+/* type: letters roll up one by one. Letters are split by what the eye sees, so Hindi stays whole */
+const seg=new Intl.Segmenter(undefined,{granularity:'grapheme'}),chars=t=>[...seg.segment(t.toUpperCase())].map(s=>s.segment),esc=c=>c===' '?'&nbsp;':c.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const spans=(t,fs,f,at,out)=>chars(t).map((c,i)=>{const p=eo(P(f,at+i*.9,at+i*.9+13)),q=ei(P(f,out+i*.35,out+i*.35+7));const nl=/[^\u0000-\u024f\u2000-\u20bf]/.test(c),up=nl?fs*.24:0;return`<span style="display:inline-block;overflow:hidden;${nl?`font-weight:700;vertical-align:top;margin-top:${-up}px;padding-top:${up}px!important;`:''}height:${fs*1.16+up}px;padding-left:${fs*.006}px;padding-right:${fs*.006}px"><span style="display:inline-block;transform:translateY(${((1-p)*115-q*115).toFixed(2)}%) rotate(${((1-p)*9).toFixed(2)}deg)">${esc(c)}</span></span>`}).join('');
+const face=fs=>`font:400 ${fs}px/1.16 ${FONT};font-stretch:75%;letter-spacing:.004em;`;
+const FC={};const fit=(t,max,wide)=>FC[t+max+wide]??=(()=>{const m=document.getElementById('m');m.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;'+face(100);m.innerHTML=spans(t,100,999,0,9999);return Math.min(max,wide/m.getBoundingClientRect().width*100)})();
+const text=(t,y,fs,f,at,out,c='#111')=>`<div class="x" style="left:0;width:1080px;top:${y}px;text-align:center;white-space:nowrap;${face(fs)}color:${c}">${spans(t,fs,f,at,out)}</div>`;
+const dot=(x,y,r,c=RED,sx=1,sy=1)=>`<div class="x" style="left:${x-r}px;top:${y-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;background:${c};transform:scale(${sx},${sy})"></div>`;
+/* cut-outs around the frame. side: where it slides in from; z<0 behind the photos, 900 above the title strip */
+function props(s,f){const cur=step(s,f),t=(f-g(s.a))/30;(s.props||[]).forEach(o=>{const a=g(o.at)-2+(o.d||0),e=g(o.end),slide=ff=>1-back(P(ff,a,a+17))+ei(P(ff,e-7,e+3)),k=slide(f),off=o.side==='b'?[0,1100*k]:o.side==='l'?[-1000*k,0]:[1000*k,0];if(f<a||f>e+4)return;
+ const x=o.x+off[0]+(o.dr||0)*t+(o.side==='b'?-cur*o.pl*.35+o.pl*2:-cur*o.pl*.5),y=o.y+off[1]+Math.sin(t*1.3+o.x)*4,v=Math.abs(k-slide(f-1))*220;
+ draw.push([o.z,`<img class="x" src="${o.src}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${o.w}px;transform-origin:${o.org};transform:rotate(${((o.sway||0)*Math.sin(t*1.9)).toFixed(3)}deg)${o.flip?' scaleX(-1)':''};${blur(o.side==='b'?0:v,o.side==='b'?v:0)}">`])})}
+const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),mix=(a,b,t)=>'rgb('+hex(a).map((v,i)=>Math.round(L(v,hex(b)[i],t))).join(',')+')';
+const SEC=X.sections,C0=X.climax,E0=X.end;
+const BG=[[0,PAPER],[8,RED],...SEC.map(s=>[s.a,s.bg]),...(C0==null?[]:[[C0,PAPER]]),[E0,PAPER]].sort((a,b)=>a[0]-b[0]);
+function frameHTML(f){D='';nb=0;draw=[];let H='',top='';
+ const bi=BG.findIndex((b,i)=>i===BG.length-1||f<g(BG[i+1][0])-5);let bg=mix(bi?BG[bi-1][1]:PAPER,BG[bi][1],bi?io(P(f,g(BG[bi][0])-5,g(BG[bi][0])+7)):1);if(bi===1)bg=mix(PAPER,PAPER,1);
+ H+=`<div class="x" style="inset:0;background:${bg}"></div><div class="x" style="inset:0;background:radial-gradient(circle at 50% 46%,rgba(255,255,255,.35),transparent 58%)"></div>`;
+ const bt=beatAt(f),ph=((bt%1)+1)%1,kick=k=>Math.exp(-ph*4)*k;
+ // opening: the dot bounces, photos pop into two turning rings, then everything falls into the dot
+ if(f<g(12)+8){const c=ff=>ei(P(ff,g(7),g(8)-1)),sp=ff=>ff*.55+ei(P(ff,g(5.5),g(8)))*150;
+  if(f<g(8)){ring(f,{list:pick(0,10),rad:285,w:158,h:204,spin:sp,born:i=>g(1)+i*2.2,close:c});ring(f,{list:pick(10,28),rad:510,w:172,h:224,dir:-1,spin:sp,born:i=>g(2)+i*2.3,close:c,sq:1.02});
+   const low=bt<7,q=ph<.14?1-ph/.14:0;top+=dot(CX,CY+(low?30:0)-Math.sin(Math.PI*ph)*(low?70:0),46*(1+.35*c(f)),RED,1+.28*q,1-.25*q);
+   const[h1,h2]=X.hook;if(h1)top+=text(h1,72,fit(h1,190,960),f,-6,g(7));if(h2)top+=text(h2,250,fit(h2,142,960),f,3,g(7),RED)}
+  else{const q=ei(P(f,g(12)-6,g(12)+6)),fs=fit(X.title,720,860);H+=dot(CX,CY,46+1500*eo(P(f,g(8)-1,g(8)+9)));
+   const orb=(list,rad,dir,w)=>list.forEach((u,i)=>card(u,w,w*1.28,ff=>{const a=(i*360/list.length+dir*(ff-g(8))*1.5)*R,o=eo(P(ff,g(8),g(8)+16)),qq=ei(P(ff,g(12)-6,g(12)+6)),rr=rad*o*(1+qq*2);return{x:rr*Math.sin(a),y:o*rr*Math.cos(a)*.66,z:rr*Math.cos(a)*.62,ry:Math.sin(a)*25,s:o,o:1-qq}},f,0,{r:w*.12,still:1}));
+   orb(pick(0,13),640,1,190);orb(pick(13,31),1000,-1,200);
+   draw.push([0,`<div class="x" style="left:0;width:1080px;top:${CY-fs*.326}px;text-align:center;white-space:nowrap;font:400 ${fs}px/${fs*.653}px ${FONT};font-stretch:75%;letter-spacing:-.01em;color:#fff;opacity:${1-q};transform:scale(${back(P(f,g(8)+1,g(8)+13))*(1+kick(.03))*(1+q*1.6)})">${esc(X.title.toUpperCase())}</div>`])}}
+ // before the biggest hit every photo joins the round again and speeds up
+ if(C0!=null&&f>=g(C0)-3&&f<g(C0+7)+5){const sp=ff=>(ff-g(C0))*.6+ei(P(ff,g(C0),g(C0+7)))*230,op=ff=>1+ei(P(ff,g(C0+7)-7,g(C0+7)+4))*2.6,ti=ff=>L(66,0,io(P(ff,g(C0),g(C0+3))));
+  ring(f,{list:pick(0,9),rad:235,w:150,h:192,spin:sp,born:i=>g(C0)-3+i*.9,open:op,tilt:ti});ring(f,{list:pick(9,24),rad:455,w:168,h:215,dir:-1,spin:sp,born:i=>g(C0)+i*.9,open:op,tilt:ti});ring(f,{list:pick(24,43),rad:715,w:200,h:256,spin:sp,born:i=>g(C0+1)+i*.9,open:op,tilt:ti});
+  top+=dot(CX,CY,46*back(P(f,g(C0),g(C0)+10))*(1+kick(.25))*(1-ei(P(f,g(C0+7)-6,g(C0+7)))))}
+ SEC.forEach(s=>{if(f>=g(s.a)-4&&f<g(s.b)+4){group(s,f);props(s,f)}
+  s.titles.forEach(([t,sub,b],i)=>{const e=i+1<s.titles.length?s.titles[i+1][2]:s.b;if(f>=g(b)-3&&f<g(e)+6){const fs=fit(t,300,900);top+=text(t,222-fs*.58,fs,f,g(b)-2,g(e)-6,s.ink);if(sub)top+=text(sub,222+fs*.42,64,f,g(b)+4,g(e)-6,s.ink)}})});
+ // ending: the round comes back and closes into the same dot the reel starts with
+ if(f>=g(E0)-3){const c=ff=>ei(P(ff,g(E0+4.6),g(E0+5.8))),sp=ff=>ff*.5+ei(P(ff,g(E0+3.5),g(E0+6)))*160;
+  ring(f,{list:pick(0,16),rad:440,w:160,h:206,spin:sp,born:i=>g(E0)-3+i*.7,close:c});ring(f,{list:pick(16,38),rad:680,w:185,h:238,dir:-1,spin:sp,born:i=>g(E0)+i*.7,close:c,sq:1.06});
+  const q=g(E0+4.4),n=X.closing.length,fs=Math.min(n<3?200:n<4?170:135,...X.closing.map(t=>fit(t,200,470))),lh=fs*.92;X.closing.forEach((t,i)=>{top+=text(t,CY-lh*n/2-fs*.02+i*lh,fs,f,g(E0)+6+i*7,q,i===n-1?RED:'#111')});
+  if(f>g(E0+4.8))top+=dot(CX,CY,46*back(P(f,g(E0+4.8),g(E0+5.6))))}
+ const vs=SEC.find(s=>f>=g(s.a)-4&&f<g(s.b)+4),va=vs?Math.min(P(f,g(vs.a)-4,g(vs.a)+6),1-P(f,g(vs.b)-4,g(vs.b)+4)):0,bg0=bg.replace('rgb','rgba').replace(')',',0)');draw.sort((a,b)=>a[0]-b[0]);
+ H+=draw.filter(d=>d[0]!==900).map(d=>d[1]).join('')+(va?`<div class="x" style="left:0;top:0;width:1080px;height:525px;opacity:${va};background:linear-gradient(${bg} 72%,${bg0})"></div>`:'')+draw.filter(d=>d[0]===900).map(d=>d[1]).join('')+top;
+ return[D,H]}
+const ready=document.fonts.load('100px G').then(()=>1);
+async function make(f){await ready;const r=frameHTML(f);return r[0]+'|'+r[1]}
+async function show(f){await ready;const[d,h]=frameHTML(f);document.getElementById('defs').innerHTML=d;document.getElementById('root').innerHTML=h;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{throw new Error('cannot load '+i.src)})));return f}
+const q0=new URLSearchParams(location.search).get('f');if(q0!==null)show(+q0);
+</script></body></html>
